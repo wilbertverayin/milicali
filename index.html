@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drill 15</title>
+<meta name="claude:search" content="A 15-minute bodyweight circuit timer in a military drill style. Press start and it calls out five exercises with work and rest intervals, beeps on each change, and counts three rounds. A 30-day grid tracks finished sessions. Similar to a HIIT or Tabata interval timer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Saira:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9e2cf,#1d2213);--panel:light-dark(#4b5320,#2c3319);--ink:light-dark(#1d2213,#e9e2cf);--khaki:#e9e2cf;--acc:#ff6a13;--mute:light-dark(#5d6043,#a9a78a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Saira,system-ui,sans-serif;overflow-x:clip}
+h1,h2,#name{font-family:"Saira Stencil One",Saira,sans-serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,6vw,48px)}h2{font-size:28px;margin-bottom:12px}
+header,section{max-width:1000px;margin:auto;padding:20px 16px}
+header p{margin:4px 0 0;color:var(--mute)}
+#stage{background:var(--panel);color:var(--khaki)}
+#stage>div{max-width:1000px;margin:auto;padding:24px 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center}
+@media(max-width:700px){#stage>div{grid-template-columns:minmax(0,1fr)}}
+#ring{width:100%;max-width:340px;aspect-ratio:1;margin:auto;display:block}
+#ring circle{fill:none;stroke-width:14}
+#trk{stroke:#ffffff22}#arc{stroke:var(--acc);stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset .25s linear}
+#ring text{fill:var(--khaki);text-anchor:middle;font-family:Saira;font-weight:800}
+#phase{font-size:15px;letter-spacing:0;text-transform:none;color:var(--acc);font-weight:800}
+#name{font-size:clamp(34px,6vw,52px);margin:4px 0 8px}
+#cue{margin:0 0 6px;opacity:.9}#easy{margin:0 0 16px;opacity:.7;font-size:15px}
+#meta{font-weight:600;margin-bottom:16px}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+button{font:600 16px Saira,sans-serif;min-height:44px;padding:0 20px;border-radius:6px;border:2px solid currentColor;background:none;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#go{background:var(--acc);border-color:var(--acc);color:#1d2213}
+ol{padding:0;margin:0;list-style:none;display:grid;gap:8px}
+ol li{display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:8px;padding:10px 12px;border-radius:6px;background:light-dark(#fff8,#fff1)}
+ol li b{font-family:"Saira Stencil One";font-size:22px;color:var(--panel)}
+:root:not([data-theme=light]) ol li b{color:light-dark(var(--panel),var(--acc))}
+ol li.on{outline:3px solid var(--acc)}
+ol small{display:block;color:var(--mute)}
+.set{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+.set label{display:grid;font-size:14px;color:var(--mute)}
+.set input{font:16px Saira;width:6.5em;min-height:44px;padding:0 10px;border-radius:6px;border:2px solid var(--mute);background:transparent;color:var(--ink)}
+#days{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+@media(max-width:480px){#days{grid-template-columns:repeat(6,minmax(0,1fr))}}
+#days button{padding:0;border-radius:6px;font-size:15px;border-color:var(--mute);color:var(--ink)}
+#days button[aria-pressed=true]{background:var(--panel);border-color:var(--panel);color:var(--khaki)}
+#streak{color:var(--mute);margin:10px 0 0}
+footer{max-width:1000px;margin:auto;padding:0 16px 32px;font-size:13px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){#arc{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Drill 15</h1>
+  <p>Five bodyweight moves, three rounds, fifteen minutes. No equipment.</p>
+</header>
+
+<div id="stage"><div>
+  <svg id="ring" viewBox="0 0 200 200" role="img" aria-label="Time left">
+    <circle id="trk" cx="100" cy="100" r="86"/>
+    <circle id="arc" cx="100" cy="100" r="86"/>
+    <text id="secs" x="100" y="118" font-size="56">45</text>
+    <text id="total" x="100" y="146" font-size="14">15:00 left</text>
+  </svg>
+  <div aria-live="polite">
+    <div id="phase">Ready</div>
+    <div id="name">Press start</div>
+    <p id="cue">A 10-second count-in, then the circuit runs itself.</p>
+    <p id="easy"></p>
+    <div id="meta">Round 1 of 3</div>
+    <div class="btns">
+      <button id="go">Start</button>
+      <button id="skip">Skip</button>
+      <button id="reset">Reset</button>
+    </div>
+  </div>
+</div></div>
+
+<section>
+  <h2>The circuit</h2>
+  <ol id="list"></ol>
+  <div class="set">
+    <label for="work">Work (sec)<input id="work" type="number" min="10" max="120" value="45"></label>
+    <label for="rest">Rest (sec)<input id="rest" type="number" min="0" max="120" value="15"></label>
+    <label for="rounds">Rounds<input id="rounds" type="number" min="1" max="10" value="3"></label>
+  </div>
+</section>
+
+<section>
+  <h2>30-day challenge</h2>
+  <div id="days"></div>
+  <p id="streak"></p>
+</section>
+
+<footer>Ease off on joint pain and check with a doctor before starting if you have a heart or joint condition.</footer>
+
+<script>
+{
+const EX=[
+  ["Push-ups","Body straight as a plank, chest to a fist above the floor.","Easier: hands on a bench or knees down."],
+  ["Squats","Feet shoulder width, hips back, thighs to parallel, chest up.","Easier: squat to a chair and stand."],
+  ["Plank","Forearms under shoulders, body in one line, squeeze glutes and brace.","Easier: knees down, or hands on a bench."],
+  ["Mountain climbers","High plank, drive knees to chest one at a time.","Easier: step the feet in slowly."],
+  ["Lunges","Step forward, both knees to 90 degrees, push back up, alternate legs.","Easier: hold a wall or chair, take a shorter step."]
+];
+const $=i=>document.getElementById(i);
+const C=2*Math.PI*86, arc=$("arc");
+arc.style.strokeDasharray=C;
+let S={},days=[],plan=[],step=0,left=0,timer=null,lock=null,ac=null;
+
+const load=()=>{try{days=JSON.parse(localStorage.getItem("drill15-days")||"[]")}catch{days=[]}};
+const save=()=>{try{localStorage.setItem("drill15-days",JSON.stringify(days))}catch{}};
+const num=(id,lo,hi)=>Math.min(hi,Math.max(lo,parseInt($(id).value)||lo));
+const fmt=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+
+$("list").innerHTML=EX.map((e,i)=>`<li id="ex${i}"><b>${i+1}</b><div>${e[0]}<small>${e[1]}</small></div></li>`).join("");
+
+function build(){
+  const w=num("work",10,120),r=num("rest",0,120),n=num("rounds",1,10);
+  plan=[{k:"Get ready",t:10,i:0,r:1}];
+  for(let r1=1;r1<=n;r1++)EX.forEach((e,i)=>{
+    plan.push({k:"Work",t:w,i,r:r1});
+    const last=r1===n&&i===EX.length-1;
+    if(r&&!last)plan.push({k:"Rest",t:r,i:(i+1)%EX.length,r:i===EX.length-1?r1+1:r1});
+  });
+  step=0;left=plan[0].t;
+}
+const remaining=()=>left+plan.slice(step+1).reduce((a,p)=>a+p.t,0);
+
+function beep(f=880,d=.15){
+  if(!ac)return;
+  const o=ac.createOscillator(),g=ac.createGain();
+  o.frequency.value=f;o.connect(g);g.connect(ac.destination);
+  g.gain.setValueAtTime(.3,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);
+  o.start();o.stop(ac.currentTime+d);
+}
+
+function draw(){
+  const p=plan[step],e=EX[p.i],n=num("rounds",1,10);
+  $("secs").textContent=left;
+  $("total").textContent=fmt(remaining())+" left";
+  arc.style.strokeDashoffset=C*(1-left/p.t);
+  $("phase").textContent=p.k==="Work"?"Work":p.k==="Rest"?"Rest, next up":"Get ready";
+  $("name").textContent=e[0];
+  $("cue").textContent=e[1];
+  $("easy").textContent=e[2];
+  $("meta").textContent=`Round ${p.r} of ${n}`;
+  document.querySelectorAll("#list li").forEach((li,i)=>li.classList.toggle("on",i===p.i));
+}
+
+function finish(){
+  stop();
+  const t=today();
+  if(!days.includes(t))days.push(t),save();
+  renderDays();
+  $("phase").textContent="Done";$("name").textContent="Session complete";
+  $("cue").textContent="Logged on today's square below.";$("easy").textContent="";
+  $("secs").textContent="0";$("total").textContent="0:00 left";
+  beep(660,.2);setTimeout(()=>beep(990,.4),250);
+}
+
+function tick(){
+  left--;
+  if(left<=3&&left>0)beep(660,.1);
+  if(left<=0){
+    if(++step>=plan.length)return finish();
+    left=plan[step].t;
+    beep(plan[step].k==="Work"?1040:520,.35);
+  }
+  draw();
+}
+
+async function start(){
+  ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+  ac.resume?.();
+  if(!plan.length||step>=plan.length)build();
+  timer=setInterval(tick,1000);
+  $("go").textContent="Pause";
+  try{lock=await navigator.wakeLock?.request("screen")}catch{}
+  draw();
+}
+function stop(){
+  clearInterval(timer);timer=null;$("go").textContent="Start";
+  lock?.release?.();lock=null;
+}
+
+$("go").onclick=()=>timer?stop():start();
+$("skip").onclick=()=>{if(!plan.length)build();left=1;tick()};
+$("reset").onclick=()=>{stop();build();draw();$("phase").textContent="Ready";$("name").textContent="Press start"};
+["work","rest","rounds"].forEach(id=>$(id).onchange=()=>{if(!timer){build();draw();$("phase").textContent="Ready";$("name").textContent="Press start"}});
+
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+function renderDays(){
+  const start=days.length?days.slice().sort()[0]:today();
+  const base=new Date(start+"T00:00");
+  const keys=Array.from({length:30},(_,i)=>{const d=new Date(base);d.setDate(d.getDate()+i);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")});
+  $("days").innerHTML=keys.map((k,i)=>`<button data-k="${k}" aria-pressed="${days.includes(k)}" aria-label="Day ${i+1}, ${k}">${i+1}</button>`).join("");
+  const done=keys.filter(k=>days.includes(k)).length;
+  $("streak").textContent=`${done} of 30 days done. Tap a day to mark or unmark it.`;
+}
+$("days").onclick=e=>{
+  const k=e.target.closest("button")?.dataset.k;if(!k)return;
+  days=days.includes(k)?days.filter(d=>d!==k):[...days,k];save();renderDays();
+};
+
+window.claude?.hot?.snapshot?.(()=>({w:$("work").value,r:$("rest").value,n:$("rounds").value}));
+const boot=d=>{if(d?.w){$("work").value=d.w;$("rest").value=d.r;$("rounds").value=d.n}load();renderDays();build();draw();$("phase").textContent="Ready";$("name").textContent="Press start";$("cue").textContent="A 10-second count-in, then the circuit runs itself."};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
